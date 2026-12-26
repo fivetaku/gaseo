@@ -45,10 +45,11 @@ newest_jsonl() {
 }
 
 # Modification time as "YYYY-MM-DD HH:MM" on both BSD (macOS) and GNU (Linux).
+# GNU first: given BSD arguments, GNU stat prints file-system info and then fails.
 mtime_of() {
-  stat -f '%Sm' -t '%Y-%m-%d %H:%M' "$1" 2>/dev/null \
-    || stat -c '%y' "$1" 2>/dev/null | cut -c1-16 \
-    || echo '?'
+  local t
+  t="$(stat -c '%y' "$1" 2>/dev/null || stat -f '%Sm' -t '%Y-%m-%d %H:%M' "$1" 2>/dev/null || echo '?')"
+  printf '%s\n' "${t:0:16}"
 }
 
 # True when this session ID already appears in a Paseo agent record.
@@ -68,7 +69,7 @@ is_registered() {
 # can confirm which session was picked before anything is registered.
 first_message() {
   command -v python3 >/dev/null 2>&1 || return 0
-  head -c 200000 "$1" 2>/dev/null | python3 -c '
+  head -c 200000 "$1" 2>/dev/null | python3 -I -X utf8 -c '
 import sys, json
 for line in sys.stdin:
     try:
@@ -110,7 +111,7 @@ workspace_id_for_agent() {
   f="$(grep -rlF "\"$id\"" "$PASEO_HOME/agents" 2>/dev/null | head -1)" || true
   [ -n "$f" ] || return 1
   command -v python3 >/dev/null 2>&1 || return 1
-  python3 -c '
+  python3 -I -X utf8 -c '
 import json, sys
 try:
     w = json.load(open(sys.argv[1])).get("workspaceId") or ""

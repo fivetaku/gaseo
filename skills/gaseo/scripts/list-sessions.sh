@@ -28,7 +28,7 @@ while IFS= read -r -d '' line; do
 done < <(
   for f in "$PROJ_DIR"/*.jsonl; do
     [ -e "$f" ] || continue
-    printf '%s %s\0' "$(stat -f '%m' "$f" 2>/dev/null || stat -c '%Y' "$f")" "$f"
+    printf '%s %s\0' "$(stat -c '%Y' "$f" 2>/dev/null || stat -f '%m' "$f")" "$f"
   done | sort -z -rn
 )
 

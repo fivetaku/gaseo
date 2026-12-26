@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1 — 2026-12-27
+- **작업 폴더의 파이썬 파일을 실행하던 문제 수정.** 첫 실행 설정(`setup.sh`)과 세션을 찾는 스크립트(`paseo-common.sh`)가 파이썬을 `-I -X utf8`로 띄워 작업 폴더의 `json.py` 같은 파일을 부르지 않는다.
+- 리눅스·윈도우 Git Bash에서 세션 목록의 시각과 순서가 틀리던 문제 수정(맥 모양의 `stat`을 먼저 불러 엉뚱한 글이 섞였다).
+- Codex 대화를 복제할 때 주고받는 글을 늘 UTF-8로 읽고 쓴다.
+- **Codex 대화 복제가 60초 기다리다 실패할 수 있던 문제 수정.** Codex가 답을 두 줄 한꺼번에 보내면 둘째 줄을 보지 못했다. 윈도우에서도 돌게 고쳤다.
+
 ## 0.3.0 — 2026-11-23
 - Codex에서도 같은 스킬로 동작: `CODEX_THREAD_ID`가 있고 `CLAUDE_CODE_SESSION_ID`가 없으면 현재 Codex 세션을 `paseo import <id> --provider codex`로 등록한다(제목 처리·중복 판단 동일). 과거 세션 목록은 Claude 전용.
 - Codex 터미널이 쓰고 있는 스레드는 Paseo가 이어받지 못한다(`already has an active writer`). 이때는 `codex app-server`의 `thread/fork`로 지금까지의 대화를 새 스레드로 복제해 그 사본을 등록하고(`FORKED source=… fork=…`), 원래 스레드 ID를 `gaseo-source` 라벨로 남겨 다시 실행해도 중복 등록하지 않는다. 터미널 세션은 그대로다. paseo CLI가 Codex 기본 샌드박스에서 실행되지 않으므로 Codex에서는 샌드박스 밖 권한으로 실행한다.

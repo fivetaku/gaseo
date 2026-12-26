@@ -8,12 +8,23 @@ new thread that Paseo can own; the original thread stays untouched in the termin
 usage: codex_fork.py <thread_id> [--cwd DIR]     (codex binary: $GASEO_CODEX_BIN or `codex`)
 stdout: the new thread id. Exit 1 with a reason on stderr on failure.
 """
-import json, os, select, subprocess, sys, time
+import json, os, queue, shutil, subprocess, sys, threading, time
 
 tid = sys.argv[1]
 cwd = sys.argv[sys.argv.index("--cwd") + 1] if "--cwd" in sys.argv else None
-p = subprocess.Popen([os.environ.get("GASEO_CODEX_BIN", "codex"), "app-server"], stdin=subprocess.PIPE,
-                     stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, bufsize=1)
+codex = os.environ.get("GASEO_CODEX_BIN", "codex")
+p = subprocess.Popen([shutil.which(codex) or codex, "app-server"], stdin=subprocess.PIPE,  # full path: on Windows it may be codex.cmd
+                     stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, bufsize=1, encoding="utf-8", errors="replace")
+lines = queue.Queue()
+
+
+def _read():  # a thread, because select() does not work on pipes on Windows
+    for line in p.stdout:
+        lines.put(line)
+    lines.put(None)
+
+
+threading.Thread(target=_read, daemon=True).start()
 
 
 def send(o):
@@ -24,11 +35,11 @@ def send(o):
 def wait(id_, timeout=60):
     end = time.time() + timeout
     while time.time() < end:
-        ready, _, _ = select.select([p.stdout], [], [], 1)
-        if not ready:
+        try:
+            line = lines.get(timeout=1)
+        except queue.Empty:
             continue
-        line = p.stdout.readline()
-        if not line:
+        if line is None:
             break
         try:
             o = json.loads(line)
